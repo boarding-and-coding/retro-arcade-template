@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Retro Arcade</title>
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body data-theme="arcade">
+  <header class="topbar">
+    <span class="brand">Retro Arcade</span>
+    <span class="spacer"></span>
+    <button id="search-btn" class="ghost" hidden title="Search (/)">Search</button>
+    <button id="signout-btn" class="ghost" hidden>Sign out</button>
+  </header>
+
+  <section id="status" class="center">
+    <p id="status-text">Loading…</p>
+    <button id="signin-btn" hidden>Sign in with Google</button>
+  </section>
+
+  <main id="library" hidden>
+    <div class="browser" id="browser" data-view="systems">
+      <section class="col" aria-label="Systems">
+        <header class="col-head"><span>Systems</span></header>
+        <ul id="systems" class="rows" role="listbox" aria-label="Systems"></ul>
+      </section>
+      <section class="col" aria-label="Games">
+        <header class="col-head"><button id="back-systems" class="back">‹ Systems</button><span id="games-head"></span></header>
+        <ul id="games" class="rows" role="listbox" aria-label="Games"></ul>
+      </section>
+      <section class="col preview" aria-label="Game details" aria-live="polite">
+        <header class="col-head"><button id="back-games" class="back"></button></header>
+        <div class="preview-body">
+          <div class="art" id="art"><span id="art-label"></span><img id="art-img" alt="" hidden></div>
+          <h2 id="p-title"></h2>
+          <div class="actions"><button id="play-btn">Play</button></div>
+          <p id="p-desc" class="desc" hidden></p>
+          <dl id="p-meta" class="meta"></dl>
+          <details>
+            <summary>Controls</summary>
+            <table class="controls" id="p-controls"></table>
+          </details>
+        </div>
+      </section>
+    </div>
+    <footer class="pathbar">
+      <span id="path"></span>
+      <span class="hint">↑↓ select · ←→ columns · Enter / A play · / search · type to jump</span>
+    </footer>
+  </main>
+
+  <div id="search" class="overlay" hidden>
+    <div class="search-box">
+      <input id="search-input" type="search" placeholder="Search games" autocomplete="off" spellcheck="false">
+      <ol id="search-results"></ol>
+    </div>
+  </div>
+</body>
+</html>

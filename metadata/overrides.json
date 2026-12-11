@@ -1,0 +1,9 @@
+{
+  "roms/snes/Example Game (USA).zip": {
+    "desc": "Replace this with your own correction. Keys are ROM bucket paths; include only the fields you want to change.",
+    "genre": "RPG",
+    "players": "1",
+    "year": 1995,
+    "rating": "9"
+  }
+}

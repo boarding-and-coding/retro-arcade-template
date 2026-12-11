@@ -1,0 +1,23 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function allowed() {
+      return request.auth != null
+        && request.auth.token.email_verified
+        && request.auth.token.email in ['you@example.com'];
+    }
+
+    match /roms/{path=**} { allow read: if allowed(); }
+    match /bios/{path=**} { allow read: if allowed(); }
+    // Box art fetched by functions/import-gamelists.js --fetch-art. Admin SDK writes only.
+    match /art/{file} { allow read: if allowed(); }
+
+    // Save states: saves/{uid}/{gameId}/{created}.state|.png. Owner only, no overwrites.
+    match /saves/{uid}/{gameId}/{file} {
+      allow read, delete: if allowed() && request.auth.uid == uid;
+      allow create: if allowed() && request.auth.uid == uid
+        && file.matches('[0-9]+[.](state|png)')
+        && request.resource.size < 50 * 1024 * 1024;
+    }
+  }
+}

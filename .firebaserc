@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "dev": "my-arcade-dev",
+    "prod": "my-arcade-prod"
+  },
+  "targets": {
+    "my-arcade-dev": {
+      "storage": { "roms": ["my-arcade-dev.firebasestorage.app"] }
+    },
+    "my-arcade-prod": {
+      "storage": { "roms": ["my-arcade-prod.firebasestorage.app"] }
+    }
+  }
+}

@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function allowed() {
+      return request.auth != null
+        && request.auth.token.email_verified
+        && request.auth.token.email in ['you@example.com'];
+    }
+
+    // Game index. Written only by rom-indexer.
+    match /games/{gameId} {
+      allow read: if allowed();
+      allow write: if false;
+    }
+
+    // Descriptions and art pointers. Written only by functions/import-gamelists.js.
+    match /gameMeta/{gameId} {
+      allow read: if allowed();
+      allow write: if false;
+    }
+
+    // Doc id is {gameId}_{created}; file paths must sit under the owner's own folder.
+    function validSave(uid, saveId) {
+      let d = request.resource.data;
+      let base = 'saves/' + uid + '/' + d.gameId + '/' + string(d.created);
+      return d.keys().hasOnly(['gameId', 'core', 'created', 'statePath', 'shotPath', 'size'])
+        && d.gameId is string && d.created is int && d.size is int
+        && saveId == d.gameId + '_' + string(d.created)
+        && exists(/databases/$(database)/documents/games/$(d.gameId))
+        && d.statePath == base + '.state'
+        && (d.shotPath == null || d.shotPath == base + '.png');
+    }
+
+    // Save slot metadata. Owner only. No overwrites.
+    match /users/{uid}/saves/{saveId} {
+      allow read, delete: if allowed() && request.auth.uid == uid;
+      allow create: if allowed() && request.auth.uid == uid && validSave(uid, saveId);
+      allow update: if false;
+    }
+  }
+}

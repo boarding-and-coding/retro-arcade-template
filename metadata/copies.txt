@@ -1,0 +1,17 @@
+# One-copy-per-game rules, used by the upload script (functions/stage-library.js)
+# and the cleanup script (functions/dedupe.js).
+#
+# Default picking: copies of the same title (same system family, e.g. gb+gbc, snes+sfc) are ranked
+# USA > World > Europe/other English > untagged, newest revision, straight-in-the-system-folder first.
+# Beta/proto/demo/pirate copies lose to anything else. Non-English copies (Japan, France, PT-BR
+# translations, ...) are dropped even when there's no English copy.
+#
+# Rules: "keep <regex>" or "drop <regex>", one per line, case-insensitive, matched against the
+# bucket path (roms/<folder>/...). keep wins over everything; drop removes even the best copy.
+# Copies anyone has save states for are never deleted, whatever the rules say.
+#
+# Examples:
+#   keep Dragon Ball Z - Super Gokuuden.*\(J\)      a Japan-only game you still want
+#   keep roms/gbc/Pokemon Card GB                    every Pokemon Card GB copy
+#   drop \(Pirate\)                                  no pirate games at all
+

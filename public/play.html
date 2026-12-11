@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Retro Arcade</title>
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/play.js"></script>
+</head>
+<body class="player" data-theme="arcade">
+  <header class="topbar">
+    <a href="./" class="ghost">← Library</a>
+    <span id="title" class="brand"></span>
+    <span class="spacer"></span>
+    <button id="save-btn" hidden>Save</button>
+    <button id="load-btn" class="ghost" hidden aria-expanded="false" aria-controls="saves-panel">Load</button>
+    <button id="ff-btn" class="ghost" hidden aria-pressed="false" title="Fast forward (2×)">2×</button>
+    <button id="fs-btn" class="ghost" hidden title="Fullscreen" aria-label="Fullscreen">⛶</button>
+    <button id="controls-btn" class="ghost" hidden aria-expanded="false">Controls</button>
+  </header>
+  <aside id="controls-panel" class="panel" hidden>
+    <table class="controls" id="controls-table"></table>
+    <p class="note">Default controls.</p>
+  </aside>
+  <aside id="saves-panel" class="panel" hidden aria-label="Save slots">
+    <div class="panel-head"><strong>Save slots</strong><button id="saves-close" class="ghost" aria-label="Close">✕</button></div>
+    <p id="saves-empty" class="note"></p>
+    <ul id="saves-list" class="slots"></ul>
+  </aside>
+  <section id="status" class="center">
+    <p id="status-text">Loading…</p>
+  </section>
+  <div id="game-wrap" hidden><div id="game"></div></div>
+  <p id="err" class="err" role="alert" hidden></p>
+</body>
+</html>

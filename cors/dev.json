@@ -1,0 +1,5 @@
+[{
+  "origin": ["https://my-arcade-dev.web.app", "http://localhost:5000"],
+  "method": ["GET"],
+  "maxAgeSeconds": 3600
+}]

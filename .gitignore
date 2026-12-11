@@ -1,0 +1,32 @@
+# Never commit ROMs, BIOS, or saves
+*.zip
+*.7z
+*.gb
+*.gbc
+*.gba
+*.nds
+*.sfc
+*.smc
+*.nes
+*.n64
+*.z64
+*.v64
+*.bin
+*.cue
+*.chd
+*.iso
+*.state
+*.sav
+*.srm
+retro-staging/
+
+# Tooling
+node_modules/
+.firebase/
+*-debug.log
+.DS_Store
+.env*
+*-key.json
+
+# Review spreadsheet exports (edit, then --apply-review into metadata/overrides.json)
+metadata/review*.csv

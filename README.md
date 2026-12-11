@@ -13,7 +13,7 @@ Only email addresses you list can sign in. No ROMs, BIOS files, or saves ship wi
 - **Descriptions and box art** from EmulationStation `gamelist.xml` files, scraper images, and libretro-thumbnails, with hand corrections via a CSV round trip.
 - **One copy per game.** The upload and cleanup scripts keep the best region/revision of each title.
 - **ROM cache** in IndexedDB, so each game downloads once per device.
-- **Keyless CI/CD.** GitHub Actions deploys with Workload Identity Federation, so no service account keys anywhere.
+- **One-command deploys.** `firebase deploy` from your machine pushes the site, rules, and functions. No service account keys anywhere.
 - **Cheap.** Gameplay runs in the browser. Expect about $1–3/month, mostly storage.
 
 Supported systems: Game Boy / Color / Advance, DS, NES / Famicom / FDS, SNES / Super Famicom, N64, Virtual Boy, PlayStation, Genesis / Mega Drive, Master System, Game Gear, Sega CD, 32X, PC Engine, Neo Geo Pocket (Color), WonderSwan (Color), Atari 2600 / 7800 / Lynx, ColecoVision, and FBNeo arcade. Folder names follow the R36 / EmulationStation convention (`roms/gba`, `roms/snes`, …); see `SYSTEMS` in `functions/parse.js`.
@@ -41,8 +41,8 @@ Firebase Hosting ── index.html (library) ── play.html (EmulatorJS) ◀�
 | Indexer | `functions/index.js`, `functions/parse.js` (path → game doc, the single source of truth) |
 | Admin scripts | `functions/backfill.js`, `import-gamelists.js`, `dedupe.js`, `stage-library.js` (run locally, not deployed) |
 | Access control | `storage.rules`, `firestore.rules` |
-| CI/CD | `.github/workflows/deploy.yml` |
-| One-time IAM | `scripts/setup-wif.sh`, `scripts/setup-indexer.sh` |
+| Deploy config | `firebase.json`, `.firebaserc` |
+| One-time IAM | `scripts/setup-indexer.sh` |
 
 There is no build step. The frontend is plain ES modules; the functions are CommonJS on Node 22.
 
@@ -51,12 +51,12 @@ There is no build step. The frontend is plain ES modules; the functions are Comm
 ### What you need
 
 - A Google Cloud account with billing enabled (Firebase Blaze plan; Cloud Functions require it). Set a budget alert in **Billing → Budgets & alerts**. $5 is plenty.
-- `gcloud`, `firebase-tools`, `node` 22, and `gh` on your machine.
-- A GitHub repo made from this template.
+- `gcloud`, `firebase-tools`, and `node` 22 on your machine.
+- A copy of this repo.
 
 ### 1. Create the projects
 
-This template uses two projects: dev (deploys from `develop`) and prod (deploys from `main`). One project is fine too; just skip the prod steps.
+This template uses two projects: dev (to try changes) and prod (the one you play on). One project is fine too; just skip the prod steps.
 
 1. Create the GCP projects, e.g. `my-arcade-dev` and `my-arcade-prod`. Pick your own IDs; they must be globally unique.
 2. In the [Firebase console](https://console.firebase.google.com), add Firebase to each project. Enable:
@@ -76,60 +76,74 @@ Find and replace these placeholders across the repo:
 | `my-arcade-dev` / `my-arcade-prod` | Your project IDs | `.firebaserc`, `cors/*.json`, docs |
 | `you@example.com` | The Google accounts allowed to play | `storage.rules` **and** `firestore.rules` (keep both lists identical) |
 
-`.firebaserc` also maps the storage target `roms` to each project's bucket. Keep that shape: `firebase.json` points rules at the target, not a bucket name, because the CLI's default-bucket lookup fails for the deployer service account.
+`.firebaserc` also maps the storage target `roms` to each project's bucket. Keep that shape: `firebase.json` points rules at the target, not a bucket name, because the CLI's default-bucket lookup can fail.
 
-### 3. Keyless deploys from GitHub
+### 3. One-time IAM
 
-Run as a project owner. Both scripts are idempotent, so re-running is safe.
+Run as a project owner, once per project. It enables the APIs, creates the indexer service account, and grants the service agents what Cloud Functions needs. It's idempotent, so re-running is safe.
 
-1. Deployer service account + Workload Identity Federation pool, trusted only for this repo and branch:
+    ./scripts/setup-indexer.sh my-arcade-dev
 
-       ./scripts/setup-wif.sh my-arcade-dev  your-user/your-repo develop
-       ./scripts/setup-wif.sh my-arcade-prod your-user/your-repo main
+Wait a couple of minutes for IAM to propagate before the first deploy.
 
-   It prints the values for the next step.
-2. In GitHub → **Settings → Environments**, create `dev` and `prod`. In each, set the variables `WIF_PROVIDER`, `DEPLOY_SA`, and `FIREBASE_PROJECT`. Add required reviewers on `prod` if your plan supports it.
-3. Indexer service account and the IAM the functions deploy needs:
+If a later deploy fails on a missing IAM role, add the grant to this script rather than granting it by hand, so the next project gets it too.
 
-       ./scripts/setup-indexer.sh my-arcade-dev
+### 4. Deploy to Firebase
 
-4. Push to `develop`. The first run deploys the functions but fails on the container image cleanup policy, which can only be set once the image repo exists. Set it, then re-run the job:
+Deploys run from your machine with the Firebase CLI, logged in as a project owner:
 
-       firebase functions:artifacts:setpolicy --project dev --location us-central1 --days 1 --force
+    firebase login
+    firebase deploy --only hosting,storage,firestore,functions --project dev
 
-If a later deploy fails on a missing IAM role, add the grant to one of the setup scripts rather than granting it by hand. Don't give the deployer IAM-admin rights.
+`--project` takes an alias from `.firebaserc` (`dev` or `prod`) or a project ID. The functions `predeploy` step runs `npm ci` in `functions/` for you.
 
-### 4. Bucket CORS
+The first deploy creates the functions but fails on the container image cleanup policy, which can only be set once the image repo exists. Set it, then deploy again:
+
+    firebase functions:artifacts:setpolicy --project dev --location us-central1 --days 1 --force
+    firebase deploy --only hosting,storage,firestore,functions --project dev
+
+After that, deploy only what you changed:
+
+| Changed | Command |
+|---|---|
+| `public/` (the site) | `firebase deploy --only hosting --project dev` |
+| `storage.rules` | `firebase deploy --only storage --project dev` |
+| `firestore.rules` / `firestore.indexes.json` | `firebase deploy --only firestore --project dev` |
+| `functions/index.js` or `functions/parse.js` | `firebase deploy --only functions --project dev` |
+
+Hosting keeps previous releases. Roll back in the Firebase console under **Hosting → Release history**.
+
+### 5. Bucket CORS
 
 Applied by hand, not by deploy. Edit `cors/dev.json` to list your Hosting URL, then:
 
     gcloud storage buckets update gs://my-arcade-dev.firebasestorage.app --cors-file=cors/dev.json
 
-### 5. Sign in
+### 6. Sign in
 
 Open `https://my-arcade-dev.web.app` and sign in with an allowlisted Google account. If a personal Gmail is rejected, your OAuth consent screen is set to Internal: **Google Auth Platform → Audience → External (Testing)**, then add your accounts as test users.
 
 Then upload some games (below). New ROMs show up in the library on their own.
 
-### Branch workflow
+### Dev and prod
 
-| Branch    | Deploys to       | Approval |
-|-----------|------------------|----------|
-| `develop` | `my-arcade-dev`  | None     |
-| `main`    | `my-arcade-prod` | Optional |
+Try changes in dev first, then deploy the same commit to prod:
 
-Feature branch → PR to `develop` → test in dev → PR to `main`.
+    firebase deploy --only hosting,storage,firestore,functions --project dev
+    # test at https://my-arcade-dev.web.app
+    firebase deploy --only hosting,storage,firestore,functions --project prod
+
+Run `./scripts/setup-indexer.sh my-arcade-prod` and the cleanup policy step above once for prod before its first deploy.
 
 ## Logins
 
-Local scripts use four separate logins that expire independently.
+Local scripts and deploys use three separate logins that expire independently.
 
 | Login | Used for | Check | Fix |
 |---|---|---|---|
 | gcloud CLI | `gcloud storage` (uploads, listing) | `gcloud auth list` | `gcloud auth login` |
 | Application Default Credentials | Node scripts (`backfill.js`, `import-gamelists.js`, `dedupe.js`) | `gcloud auth application-default print-access-token >/dev/null && echo ok` | `gcloud auth application-default login` then `gcloud auth application-default set-quota-project my-arcade-dev` |
-| Firebase CLI | Manual deploys | `firebase projects:list` | `firebase login --reauth` |
-| GitHub CLI | PRs, deploy logs | `gh auth status` | `gh auth login` |
+| Firebase CLI | Deploys | `firebase projects:list` | `firebase login --reauth` |
 
 `gcloud auth login` and ADC are different. Scripts fail with `invalid_rapt` or `invalid_grant` when ADC has expired, even if `gcloud` works.
 
@@ -139,7 +153,7 @@ Local scripts use four separate logins that expire independently.
 - `games` and `gameMeta` are read-only to clients. Only the Admin SDK (functions and local scripts) writes them.
 - Saves live under `saves/{uid}/` and `users/{uid}/saves/`, owner-only, create/read/delete with no updates. Save files are capped at 50 MB.
 - ROMs and saves are fetched with `getBlob()`, never `getDownloadURL()`. Download URLs carry a token that bypasses the rules forever.
-- No service account keys. CI uses WIF; local scripts use your own ADC.
+- No service account keys. Deploys use your own Firebase CLI login; local scripts use your own ADC.
 - `.gitignore` blocks ROM, disc, and save extensions. Keep it that way.
 
 ## Notes and limits

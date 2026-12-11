@@ -7,7 +7,6 @@ PROJECT="${1:?project id}"
 BUCKET="gs://${PROJECT}.firebasestorage.app"
 PN="$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')"
 INDEXER="rom-indexer@${PROJECT}.iam.gserviceaccount.com"
-DEPLOYER="github-deployer@${PROJECT}.iam.gserviceaccount.com"
 COMPUTE="${PN}-compute@developer.gserviceaccount.com"
 
 bind() { # bind <member> <role>
@@ -29,7 +28,10 @@ gcloud services enable --project "$PROJECT" \
   compute.googleapis.com cloudfunctions.googleapis.com run.googleapis.com \
   cloudbuild.googleapis.com eventarc.googleapis.com pubsub.googleapis.com \
   artifactregistry.googleapis.com storage.googleapis.com \
-  firebaseextensions.googleapis.com cloudbilling.googleapis.com
+  firebaseextensions.googleapis.com cloudbilling.googleapis.com \
+  firebase.googleapis.com firebasehosting.googleapis.com \
+  firebaserules.googleapis.com firestore.googleapis.com \
+  firebasestorage.googleapis.com
 
 echo "Indexer service account..."
 gcloud iam service-accounts create rom-indexer --project "$PROJECT" \
@@ -64,19 +66,5 @@ bind_retry "serviceAccount:$COMPUTE" roles/cloudbuild.builds.builder
 # Firebase CLI pre-deploy check requires these on the compute SA too.
 bind_retry "serviceAccount:$COMPUTE" roles/run.invoker
 bind_retry "serviceAccount:$COMPUTE" roles/eventarc.eventReceiver
-
-echo "Deployer extras for functions..."
-bind "serviceAccount:$DEPLOYER" roles/firebaseextensions.viewer
-bind "serviceAccount:$DEPLOYER" roles/cloudfunctions.developer
-bind "serviceAccount:$DEPLOYER" roles/artifactregistry.reader
-bind "serviceAccount:$DEPLOYER" roles/browser
-gcloud storage buckets add-iam-policy-binding "$BUCKET" \
-  --member="serviceAccount:$DEPLOYER" --role=roles/storage.legacyBucketReader >/dev/null
-echo "  roles/storage.legacyBucketReader (bucket) -> $DEPLOYER"
-for SA in "$INDEXER" "$COMPUTE" "${PROJECT}@appspot.gserviceaccount.com"; do
-  gcloud iam service-accounts add-iam-policy-binding "$SA" --project "$PROJECT" \
-    --member="serviceAccount:$DEPLOYER" --role=roles/iam.serviceAccountUser >/dev/null
-  echo "  roles/iam.serviceAccountUser on $SA -> $DEPLOYER"
-done
 
 echo "Done. Wait 2 minutes for IAM to propagate."

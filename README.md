@@ -267,3 +267,7 @@ Drop an image in `metadata/art/<system folder>/`, named exactly like the ROM fil
     metadata/art/gbc/Pokemon - Crystal Version (USA, Europe) (Rev A).jpg
 
 No overrides entry needed. The import uploads it to `art/` in the bucket (re-uploads only if the file changes) and uses it over any other art. Good sources: libretro-thumbnails, ScreenScraper, or a scan of your own box.
+
+## License
+
+MIT. See [LICENSE](LICENSE). This covers the code in this repo only, not EmulatorJS (which has its own license) or any ROMs, BIOS files, or art you add.
